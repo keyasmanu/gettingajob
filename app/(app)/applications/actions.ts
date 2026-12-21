@@ -1,0 +1,114 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { parseApplicationForm } from "@/lib/applications";
+import { requireUser } from "@/lib/auth";
+import { getUserTimeZone } from "@/lib/profile";
+import { createClient } from "@/lib/supabase/server";
+import type { ActionState } from "@/types/application";
+
+const NOT_FOUND = "Application not found.";
+const SAVE_FAILED = "Could not save the application. Please try again.";
+const DELETE_FAILED = "Could not delete the application. Please try again.";
+
+function readId(formData: FormData): string | null {
+  const value = formData.get("id");
+  const result = z.uuid().safeParse(typeof value === "string" ? value : "");
+  return result.success ? result.data : null;
+}
+
+export async function createApplication(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const timeZone = await getUserTimeZone(supabase, user.id);
+
+  const parsed = parseApplicationForm(formData, timeZone);
+  if (!parsed.ok) {
+    return { fieldErrors: parsed.fieldErrors };
+  }
+
+  const { error } = await supabase
+    .from("applications")
+    .insert({ ...parsed.row, user_id: user.id });
+
+  if (error) {
+    console.error("Create application failed:", error.message);
+    return { error: SAVE_FAILED };
+  }
+
+  revalidatePath("/applications");
+  redirect("/applications");
+}
+
+export async function updateApplication(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const id = readId(formData);
+  if (!id) {
+    return { error: NOT_FOUND };
+  }
+
+  const supabase = await createClient();
+  const timeZone = await getUserTimeZone(supabase, user.id);
+
+  const parsed = parseApplicationForm(formData, timeZone);
+  if (!parsed.ok) {
+    return { fieldErrors: parsed.fieldErrors };
+  }
+
+  const { data, error } = await supabase
+    .from("applications")
+    .update(parsed.row)
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    console.error("Update application failed:", error.message);
+    return { error: SAVE_FAILED };
+  }
+  if (!data || data.length === 0) {
+    return { error: NOT_FOUND };
+  }
+
+  revalidatePath("/applications");
+  redirect("/applications");
+}
+
+export async function deleteApplication(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const id = readId(formData);
+  if (!id) {
+    return { error: NOT_FOUND };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("applications")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    console.error("Delete application failed:", error.message);
+    return { error: DELETE_FAILED };
+  }
+  if (!data || data.length === 0) {
+    return { error: NOT_FOUND };
+  }
+
+  revalidatePath("/applications");
+  redirect("/applications");
+}

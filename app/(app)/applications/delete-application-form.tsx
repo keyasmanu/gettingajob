@@ -1,0 +1,53 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import { deleteApplication } from "./actions";
+
+export function DeleteApplicationForm({ applicationId }: { applicationId: string }) {
+  const [state, formAction, isPending] = useActionState(deleteApplication, {});
+  const [confirming, setConfirming] = useState(false);
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="min-h-11 rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 outline-none hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
+      >
+        Delete application
+      </button>
+    );
+  }
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <input type="hidden" name="id" value={applicationId} />
+      <p className="text-sm text-zinc-700 dark:text-zinc-300">
+        Delete this application and its rounds? This cannot be undone.
+      </p>
+      {state.error ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {state.error}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="submit"
+          disabled={isPending}
+          className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-60"
+        >
+          {isPending ? "Deleting…" : "Yes, delete"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirming(false)}
+          disabled={isPending}
+          className="min-h-11 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}

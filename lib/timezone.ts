@@ -1,0 +1,120 @@
+export const DEFAULT_TIMEZONE = "Asia/Kolkata";
+
+const LOCAL_DATE_TIME =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Wall-clock parts of an instant in a timezone, packed as a UTC timestamp. */
+function wallTimeAt(instantMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(instantMs));
+
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value ?? "0");
+
+  return Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second"),
+  );
+}
+
+/**
+ * Converts a local date-time string ("YYYY-MM-DDTHH:mm") in the given timezone
+ * to the correct UTC instant. Returns null when the value is not a real local
+ * time in that timezone (for example, a time skipped by daylight saving).
+ */
+export function localDateTimeToUtc(
+  local: string,
+  timeZone: string,
+): Date | null {
+  const match = LOCAL_DATE_TIME.exec(local.trim());
+  if (!match) {
+    return null;
+  }
+
+  const [, year, month, day, hour, minute, second = "00"] = match;
+  const wall = Date.UTC(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour),
+    Number(minute),
+    Number(second),
+  );
+
+  // Reject impossible calendar values such as 2026-02-30.
+  const check = new Date(wall);
+  if (
+    check.getUTCFullYear() !== Number(year) ||
+    check.getUTCMonth() !== Number(month) - 1 ||
+    check.getUTCDate() !== Number(day) ||
+    check.getUTCHours() !== Number(hour) ||
+    check.getUTCMinutes() !== Number(minute)
+  ) {
+    return null;
+  }
+
+  // The timezone offset depends on the instant, so refine twice.
+  let instant = wall;
+  for (let i = 0; i < 2; i += 1) {
+    instant = wall - (wallTimeAt(instant, timeZone) - instant);
+  }
+
+  if (wallTimeAt(instant, timeZone) !== wall) {
+    return null;
+  }
+  return new Date(instant);
+}
+
+/** Formats a stored UTC timestamp for display in the user's timezone. */
+export function formatInTimeZone(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+/** Converts a stored UTC timestamp to a "YYYY-MM-DDTHH:mm" value for datetime-local inputs. */
+export function utcToLocalDateTimeInput(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

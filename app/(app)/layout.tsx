@@ -11,9 +11,25 @@ export default function AppLayout({
     <div className="flex flex-1 flex-col">
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/dashboard" className="text-sm font-semibold">
-            Placement Tracker
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/dashboard" className="text-sm font-semibold">
+              Placement Tracker
+            </Link>
+            <nav aria-label="Main" className="flex items-center gap-3 text-sm">
+              <Link
+                href="/dashboard"
+                className="rounded px-1 py-0.5 text-zinc-600 outline-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/applications"
+                className="rounded px-1 py-0.5 text-zinc-600 outline-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                Applications
+              </Link>
+            </nav>
+          </div>
           <form action={logout}>
             <button
               type="submit"
