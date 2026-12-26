@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export type AuthState = {
   error?: string;
   notice?: string;
+  values?: { email: string };
 };
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -20,21 +21,23 @@ const SIGNUP_ERROR = "Could not create the account. Try again.";
 
 type Credentials = { email: string; password: string };
 
-function readCredentials(
-  formData: FormData,
-): { error: string } | Credentials {
-  const email = String(formData.get("email") ?? "")
-    .trim()
-    .toLowerCase();
-  const password = String(formData.get("password") ?? "");
+function readCredentials(formData: FormData): Credentials {
+  return {
+    email: String(formData.get("email") ?? "")
+      .trim()
+      .toLowerCase(),
+    password: String(formData.get("password") ?? ""),
+  };
+}
 
+function credentialError({ email, password }: Credentials): string | null {
   if (!email.includes("@") || email.length < 5) {
-    return { error: "Enter a valid email address." };
+    return "Enter a valid email address.";
   }
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return { error: `Use at least ${MIN_PASSWORD_LENGTH} characters for the password.` };
+    return `Use at least ${MIN_PASSWORD_LENGTH} characters for the password.`;
   }
-  return { email, password };
+  return null;
 }
 
 /** Turns a thrown error into a friendly message and keeps the details in the server log. */
@@ -60,8 +63,11 @@ export async function login(
   formData: FormData,
 ): Promise<AuthState> {
   const credentials = readCredentials(formData);
-  if ("error" in credentials) {
-    return { error: credentials.error };
+  const values = { email: credentials.email };
+
+  const validationError = credentialError(credentials);
+  if (validationError) {
+    return { error: validationError, values };
   }
 
   let authFailed = false;
@@ -70,11 +76,11 @@ export async function login(
     const { error } = await supabase.auth.signInWithPassword(credentials);
     authFailed = error !== null;
   } catch (error) {
-    return { error: failureMessage(error, "Could not log in. Try again.") };
+    return { error: failureMessage(error, "Could not log in. Try again."), values };
   }
 
   if (authFailed) {
-    return { error: LOGIN_ERROR };
+    return { error: LOGIN_ERROR, values };
   }
 
   redirect("/dashboard");
@@ -85,8 +91,11 @@ export async function signup(
   formData: FormData,
 ): Promise<AuthState> {
   const credentials = readCredentials(formData);
-  if ("error" in credentials) {
-    return { error: credentials.error };
+  const values = { email: credentials.email };
+
+  const validationError = credentialError(credentials);
+  if (validationError) {
+    return { error: validationError, values };
   }
 
   let signedIn = false;
@@ -98,11 +107,11 @@ export async function signup(
     });
     if (error) {
       console.error("Sign up failed:", error);
-      return { error: SIGNUP_ERROR };
+      return { error: SIGNUP_ERROR, values };
     }
     signedIn = data.session !== null;
   } catch (error) {
-    return { error: failureMessage(error, SIGNUP_ERROR) };
+    return { error: failureMessage(error, SIGNUP_ERROR), values };
   }
 
   if (signedIn) {
@@ -111,5 +120,6 @@ export async function signup(
 
   return {
     notice: "Check your email to confirm the account, then log in.",
+    values,
   };
 }

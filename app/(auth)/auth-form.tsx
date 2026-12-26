@@ -19,6 +19,7 @@ export function AuthForm({
   passwordAutoComplete,
 }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, {});
+  const values = state.values ?? { email: "" };
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -32,6 +33,7 @@ export function AuthForm({
           type="email"
           required
           autoComplete="email"
+          defaultValue={values.email}
           className={fieldClass}
         />
       </div>
