@@ -12,8 +12,17 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
-/** Wall-clock parts of an instant in a timezone, packed as a UTC timestamp. */
-function wallTimeAt(instantMs: number, timeZone: string): number {
+type WallParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+/** Wall-clock parts of an instant in a timezone. */
+function wallParts(instantMs: number, timeZone: string): WallParts {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     hourCycle: "h23",
@@ -28,13 +37,26 @@ function wallTimeAt(instantMs: number, timeZone: string): number {
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((part) => part.type === type)?.value ?? "0");
 
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    hour: get("hour"),
+    minute: get("minute"),
+    second: get("second"),
+  };
+}
+
+/** Wall-clock parts packed as a UTC timestamp. */
+function wallTimeAt(instantMs: number, timeZone: string): number {
+  const parts = wallParts(instantMs, timeZone);
   return Date.UTC(
-    get("year"),
-    get("month") - 1,
-    get("day"),
-    get("hour"),
-    get("minute"),
-    get("second"),
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    parts.second,
   );
 }
 
@@ -62,14 +84,15 @@ export function localDateTimeToUtc(
     Number(second),
   );
 
-  // Reject impossible calendar values such as 2026-02-30.
+  // Reject impossible calendar values such as 2026-02-30 or 10:00:60.
   const check = new Date(wall);
   if (
     check.getUTCFullYear() !== Number(year) ||
     check.getUTCMonth() !== Number(month) - 1 ||
     check.getUTCDate() !== Number(day) ||
     check.getUTCHours() !== Number(hour) ||
-    check.getUTCMinutes() !== Number(minute)
+    check.getUTCMinutes() !== Number(minute) ||
+    check.getUTCSeconds() !== Number(second)
   ) {
     return null;
   }
@@ -105,16 +128,10 @@ export function utcToLocalDateTimeInput(iso: string, timeZone: string): string {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const { year, month, day, hour, minute } = wallParts(
+    date.getTime(),
     timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(date);
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+  );
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}`;
 }

@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 
-import { parseApplicationForm } from "@/lib/applications";
+import {
+  parseApplicationForm,
+  parseApplicationId,
+  readApplicationFormValues,
+} from "@/lib/applications";
 import { requireUser } from "@/lib/auth";
 import { getUserTimeZone } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -14,12 +17,6 @@ const NOT_FOUND = "Application not found.";
 const SAVE_FAILED = "Could not save the application. Please try again.";
 const DELETE_FAILED = "Could not delete the application. Please try again.";
 
-function readId(formData: FormData): string | null {
-  const value = formData.get("id");
-  const result = z.uuid().safeParse(typeof value === "string" ? value : "");
-  return result.success ? result.data : null;
-}
-
 export async function createApplication(
   _state: ActionState,
   formData: FormData,
@@ -27,10 +24,11 @@ export async function createApplication(
   const user = await requireUser();
   const supabase = await createClient();
   const timeZone = await getUserTimeZone(supabase, user.id);
+  const values = readApplicationFormValues(formData);
 
   const parsed = parseApplicationForm(formData, timeZone);
   if (!parsed.ok) {
-    return { fieldErrors: parsed.fieldErrors };
+    return { fieldErrors: parsed.fieldErrors, values };
   }
 
   const { error } = await supabase
@@ -39,7 +37,7 @@ export async function createApplication(
 
   if (error) {
     console.error("Create application failed:", error.message);
-    return { error: SAVE_FAILED };
+    return { error: SAVE_FAILED, values };
   }
 
   revalidatePath("/applications");
@@ -51,9 +49,10 @@ export async function updateApplication(
   formData: FormData,
 ): Promise<ActionState> {
   const user = await requireUser();
-  const id = readId(formData);
+  const values = readApplicationFormValues(formData);
+  const id = parseApplicationId(formData.get("id"));
   if (!id) {
-    return { error: NOT_FOUND };
+    return { error: NOT_FOUND, values };
   }
 
   const supabase = await createClient();
@@ -61,7 +60,7 @@ export async function updateApplication(
 
   const parsed = parseApplicationForm(formData, timeZone);
   if (!parsed.ok) {
-    return { fieldErrors: parsed.fieldErrors };
+    return { fieldErrors: parsed.fieldErrors, values };
   }
 
   const { data, error } = await supabase
@@ -73,10 +72,10 @@ export async function updateApplication(
 
   if (error) {
     console.error("Update application failed:", error.message);
-    return { error: SAVE_FAILED };
+    return { error: SAVE_FAILED, values };
   }
   if (!data || data.length === 0) {
-    return { error: NOT_FOUND };
+    return { error: NOT_FOUND, values };
   }
 
   revalidatePath("/applications");
@@ -88,7 +87,7 @@ export async function deleteApplication(
   formData: FormData,
 ): Promise<ActionState> {
   const user = await requireUser();
-  const id = readId(formData);
+  const id = parseApplicationId(formData.get("id"));
   if (!id) {
     return { error: NOT_FOUND };
   }

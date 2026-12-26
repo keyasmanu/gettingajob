@@ -6,11 +6,27 @@ import { localDateTimeToUtc } from "@/lib/timezone";
 import {
   APPLICATION_STATUSES,
   type ApplicationField,
+  type ApplicationFormValues,
   type ApplicationStatus,
 } from "@/types/application";
 
+/** Columns read for the application list and edit pages. */
+export const APPLICATION_COLUMNS =
+  "id, company, role, job_url, status, applied_on, deadline_at, notes";
+
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_TIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+const idSchema = z.uuid();
+
+/** Returns the id when it is a valid UUID, otherwise null. */
+export function parseApplicationId(value: unknown): string | null {
+  const result = idSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+function isApplicationStatus(value: string): value is ApplicationStatus {
+  return (APPLICATION_STATUSES as readonly string[]).includes(value);
+}
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -36,13 +52,6 @@ function isValidDateOnly(value: string): boolean {
     date.getUTCDate() === day
   );
 }
-
-const optionalText = (max: number, message: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, message)
-    .transform((value) => (value === "" ? null : value));
 
 const applicationSchema = z.object({
   company: z
@@ -84,7 +93,11 @@ const applicationSchema = z.object({
       "Enter a valid deadline date and time.",
     )
     .transform((value) => (value === "" ? null : value)),
-  notes: optionalText(5000, "Notes must be 5000 characters or fewer."),
+  notes: z
+    .string()
+    .trim()
+    .max(5000, "Notes must be 5000 characters or fewer.")
+    .transform((value) => (value === "" ? null : value)),
 });
 
 export type ParsedApplication = {
@@ -104,6 +117,22 @@ export type ParseApplicationResult =
 function readField(formData: FormData, name: ApplicationField): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+/** Reads the form fields as typed, to show them again after an error. */
+export function readApplicationFormValues(
+  formData: FormData,
+): ApplicationFormValues {
+  const status = readField(formData, "status");
+  return {
+    company: readField(formData, "company"),
+    role: readField(formData, "role"),
+    jobUrl: readField(formData, "job_url"),
+    status: isApplicationStatus(status) ? status : "wishlist",
+    appliedOn: readField(formData, "applied_on"),
+    deadlineLocal: readField(formData, "deadline_local"),
+    notes: readField(formData, "notes"),
+  };
 }
 
 /**

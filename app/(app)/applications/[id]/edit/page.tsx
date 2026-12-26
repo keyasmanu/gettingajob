@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { APPLICATION_COLUMNS, parseApplicationId } from "@/lib/applications";
 import { requireUser } from "@/lib/auth";
 import { getUserTimeZone } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { utcToLocalDateTimeInput } from "@/lib/timezone";
-import type { ApplicationFormValues, ApplicationStatus } from "@/types/application";
+import type { Application, ApplicationFormValues } from "@/types/application";
 
 import { updateApplication } from "../../actions";
 import { ApplicationForm } from "../../application-form";
@@ -38,12 +39,16 @@ export default function EditApplicationPage({ params }: PageProps) {
 async function EditApplicationData({ params }: PageProps) {
   const { id } = await params;
   const user = await requireUser();
+  if (!parseApplicationId(id)) {
+    notFound();
+  }
+
   const supabase = await createClient();
   const timeZone = await getUserTimeZone(supabase, user.id);
 
   const { data, error } = await supabase
     .from("applications")
-    .select("id, company, role, job_url, status, applied_on, deadline_at, notes")
+    .select(APPLICATION_COLUMNS)
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -56,16 +61,17 @@ async function EditApplicationData({ params }: PageProps) {
     notFound();
   }
 
+  const application = data as Application;
   const initial: ApplicationFormValues = {
-    company: data.company ?? "",
-    role: data.role ?? "",
-    jobUrl: data.job_url ?? "",
-    status: (data.status ?? "wishlist") as ApplicationStatus,
-    appliedOn: data.applied_on ?? "",
-    deadlineLocal: data.deadline_at
-      ? utcToLocalDateTimeInput(data.deadline_at, timeZone)
+    company: application.company,
+    role: application.role,
+    jobUrl: application.job_url ?? "",
+    status: application.status,
+    appliedOn: application.applied_on ?? "",
+    deadlineLocal: application.deadline_at
+      ? utcToLocalDateTimeInput(application.deadline_at, timeZone)
       : "",
-    notes: data.notes ?? "",
+    notes: application.notes ?? "",
   };
 
   return (
@@ -74,10 +80,10 @@ async function EditApplicationData({ params }: PageProps) {
         action={updateApplication}
         initial={initial}
         submitLabel="Save changes"
-        applicationId={data.id}
+        applicationId={application.id}
       />
       <div className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-        <DeleteApplicationForm applicationId={data.id} />
+        <DeleteApplicationForm applicationId={application.id} />
       </div>
     </>
   );

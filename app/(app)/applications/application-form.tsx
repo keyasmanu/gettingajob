@@ -47,6 +47,7 @@ export function ApplicationForm({
 }: ApplicationFormProps) {
   const [state, formAction, isPending] = useActionState(action, {});
   const errors = state.fieldErrors ?? {};
+  const values = state.values ?? initial;
 
   const describedBy = (field: ApplicationField) =>
     errors[field] ? `${field}-error` : undefined;
@@ -68,7 +69,7 @@ export function ApplicationForm({
           required
           maxLength={150}
           autoComplete="organization"
-          defaultValue={initial.company}
+          defaultValue={values.company}
           aria-invalid={errors.company ? true : undefined}
           aria-describedby={describedBy("company")}
           className={fieldClass}
@@ -87,7 +88,7 @@ export function ApplicationForm({
           required
           maxLength={150}
           autoComplete="off"
-          defaultValue={initial.role}
+          defaultValue={values.role}
           aria-invalid={errors.role ? true : undefined}
           aria-describedby={describedBy("role")}
           className={fieldClass}
@@ -106,7 +107,7 @@ export function ApplicationForm({
           inputMode="url"
           maxLength={2000}
           placeholder="https://"
-          defaultValue={initial.jobUrl}
+          defaultValue={values.jobUrl}
           aria-invalid={errors.job_url ? true : undefined}
           aria-describedby={describedBy("job_url")}
           className={fieldClass}
@@ -121,7 +122,7 @@ export function ApplicationForm({
         <select
           id="status"
           name="status"
-          defaultValue={initial.status}
+          defaultValue={values.status}
           aria-invalid={errors.status ? true : undefined}
           aria-describedby={describedBy("status")}
           className={fieldClass}
@@ -143,7 +144,7 @@ export function ApplicationForm({
           id="applied_on"
           name="applied_on"
           type="date"
-          defaultValue={initial.appliedOn}
+          defaultValue={values.appliedOn}
           aria-invalid={errors.applied_on ? true : undefined}
           aria-describedby={describedBy("applied_on")}
           className={fieldClass}
@@ -160,7 +161,7 @@ export function ApplicationForm({
           name="deadline_local"
           type="datetime-local"
           step={60}
-          defaultValue={initial.deadlineLocal}
+          defaultValue={values.deadlineLocal}
           aria-invalid={errors.deadline_local ? true : undefined}
           aria-describedby={
             errors.deadline_local
@@ -184,7 +185,7 @@ export function ApplicationForm({
           name="notes"
           rows={4}
           maxLength={5000}
-          defaultValue={initial.notes}
+          defaultValue={values.notes}
           aria-invalid={errors.notes ? true : undefined}
           aria-describedby={describedBy("notes")}
           className={fieldClass}

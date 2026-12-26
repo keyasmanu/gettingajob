@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { APPLICATION_COLUMNS } from "@/lib/applications";
 import { requireUser } from "@/lib/auth";
 import { getUserTimeZone } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -44,7 +45,7 @@ async function ApplicationList() {
 
   const { data, error } = await supabase
     .from("applications")
-    .select("id, company, role, job_url, status, applied_on, deadline_at, notes")
+    .select(APPLICATION_COLUMNS)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 

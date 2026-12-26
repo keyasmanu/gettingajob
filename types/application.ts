@@ -46,4 +46,6 @@ export type ApplicationFormValues = {
 export type ActionState = {
   error?: string;
   fieldErrors?: Partial<Record<ApplicationField, string>>;
+  /** Submitted values, sent back so the form keeps them after an error. */
+  values?: ApplicationFormValues;
 };
