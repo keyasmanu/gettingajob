@@ -1,10 +1,12 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { localDateTimeToUtc } from "@/lib/timezone";
 import {
   APPLICATION_STATUSES,
+  type Application,
   type ApplicationField,
   type ApplicationFormValues,
   type ApplicationStatus,
@@ -17,11 +19,41 @@ export const APPLICATION_COLUMNS =
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_TIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 const idSchema = z.uuid();
+const statusSchema = z.enum(APPLICATION_STATUSES, {
+  error: "Choose a valid status.",
+});
 
 /** Returns the id when it is a valid UUID, otherwise null. */
 export function parseApplicationId(value: unknown): string | null {
   const result = idSchema.safeParse(value);
   return result.success ? result.data : null;
+}
+
+/** Returns the status when it is a known status, otherwise null. */
+export function parseApplicationStatus(
+  value: unknown,
+): ApplicationStatus | null {
+  const result = statusSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+/** Loads the user's applications, newest first. */
+export async function listApplications(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<Application[]> {
+  const { data, error } = await supabase
+    .from("applications")
+    .select(APPLICATION_COLUMNS)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Load applications failed:", error.message);
+    throw new Error("Could not load your applications.");
+  }
+
+  return (data ?? []) as Application[];
 }
 
 function isApplicationStatus(value: string): value is ApplicationStatus {
@@ -75,7 +107,7 @@ const applicationSchema = z.object({
     .transform((value) => (value === "" ? null : value)),
   status: z.preprocess(
     (value) => (value === "" || value == null ? "wishlist" : value),
-    z.enum(APPLICATION_STATUSES, { error: "Choose a valid status." }),
+    statusSchema,
   ),
   applied_on: z
     .string()

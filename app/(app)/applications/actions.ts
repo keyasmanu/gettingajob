@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import {
   parseApplicationForm,
   parseApplicationId,
+  parseApplicationStatus,
   readApplicationFormValues,
 } from "@/lib/applications";
 import { requireUser } from "@/lib/auth";
@@ -16,6 +17,7 @@ import type { ActionState } from "@/types/application";
 const NOT_FOUND = "Application not found.";
 const SAVE_FAILED = "Could not save the application. Please try again.";
 const DELETE_FAILED = "Could not delete the application. Please try again.";
+const STATUS_FAILED = "Could not update the status. Please try again.";
 
 export async function createApplication(
   _state: ActionState,
@@ -80,6 +82,42 @@ export async function updateApplication(
 
   revalidatePath("/applications");
   redirect("/applications");
+}
+
+export async function updateApplicationStatus(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const id = parseApplicationId(formData.get("id"));
+  if (!id) {
+    return { error: NOT_FOUND };
+  }
+
+  const status = parseApplicationStatus(formData.get("status"));
+  if (!status) {
+    return { error: "Choose a valid status." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("applications")
+    .update({ status })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    console.error("Update application status failed:", error.message);
+    return { error: STATUS_FAILED };
+  }
+  if (!data || data.length === 0) {
+    return { error: NOT_FOUND };
+  }
+
+  revalidatePath("/applications");
+  revalidatePath("/applications/board");
+  return {};
 }
 
 export async function deleteApplication(
