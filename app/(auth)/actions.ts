@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { SupabaseConfigError } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -11,6 +12,11 @@ export type AuthState = {
 };
 
 const MIN_PASSWORD_LENGTH = 8;
+
+const SETUP_ERROR =
+  "The site is not set up yet. The owner must fix the Supabase URL in the server settings.";
+const LOGIN_ERROR = "Email or password is wrong.";
+const SIGNUP_ERROR = "Could not create the account. Try again.";
 
 type Credentials = { email: string; password: string };
 
@@ -29,6 +35,12 @@ function readCredentials(
     return { error: `Use at least ${MIN_PASSWORD_LENGTH} characters for the password.` };
   }
   return { email, password };
+}
+
+/** Turns a thrown error into a friendly message and keeps the details in the server log. */
+function failureMessage(error: unknown, fallback: string): string {
+  console.error("Auth request failed:", error);
+  return error instanceof SupabaseConfigError ? SETUP_ERROR : fallback;
 }
 
 /** The public address of this site, used in the confirmation email link. */
@@ -52,11 +64,17 @@ export async function login(
     return { error: credentials.error };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(credentials);
+  let authFailed = false;
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword(credentials);
+    authFailed = error !== null;
+  } catch (error) {
+    return { error: failureMessage(error, "Could not log in. Try again.") };
+  }
 
-  if (error) {
-    return { error: "Email or password is wrong." };
+  if (authFailed) {
+    return { error: LOGIN_ERROR };
   }
 
   redirect("/dashboard");
@@ -71,17 +89,23 @@ export async function signup(
     return { error: credentials.error };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    ...credentials,
-    options: { emailRedirectTo: `${await readOrigin()}/auth/callback` },
-  });
-
-  if (error) {
-    return { error: error.message };
+  let signedIn = false;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signUp({
+      ...credentials,
+      options: { emailRedirectTo: `${await readOrigin()}/auth/callback` },
+    });
+    if (error) {
+      console.error("Sign up failed:", error);
+      return { error: SIGNUP_ERROR };
+    }
+    signedIn = data.session !== null;
+  } catch (error) {
+    return { error: failureMessage(error, SIGNUP_ERROR) };
   }
 
-  if (data.session) {
+  if (signedIn) {
     redirect("/dashboard");
   }
 
