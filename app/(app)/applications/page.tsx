@@ -56,7 +56,7 @@ async function ApplicationList() {
       {applications.map((application) => (
         <li key={application.id}>
           <Link
-            href={`/applications/${application.id}/edit`}
+            href={`/applications/${application.id}`}
             className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4 outline-none hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:hover:bg-zinc-900 dark:focus-visible:ring-zinc-100"
           >
             <div className="min-w-0">

@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { APPLICATION_COLUMNS, parseApplicationId } from "@/lib/applications";
+import {
+  getApplicationForUser,
+  parseApplicationId,
+} from "@/lib/applications";
 import { requireUser } from "@/lib/auth";
 import { getUserTimeZone } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { utcToLocalDateTimeInput } from "@/lib/timezone";
-import type { Application, ApplicationFormValues } from "@/types/application";
+import type { ApplicationFormValues } from "@/types/application";
 
 import { updateApplication } from "../../actions";
 import { ApplicationForm } from "../../application-form";
@@ -39,29 +42,22 @@ export default function EditApplicationPage({ params }: PageProps) {
 async function EditApplicationData({ params }: PageProps) {
   const { id } = await params;
   const user = await requireUser();
-  if (!parseApplicationId(id)) {
+  const applicationId = parseApplicationId(id);
+  if (!applicationId) {
     notFound();
   }
 
   const supabase = await createClient();
   const timeZone = await getUserTimeZone(supabase, user.id);
-
-  const { data, error } = await supabase
-    .from("applications")
-    .select(APPLICATION_COLUMNS)
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Load application failed:", error.message);
-    throw new Error("Could not load the application.");
-  }
-  if (!data) {
+  const application = await getApplicationForUser(
+    supabase,
+    applicationId,
+    user.id,
+  );
+  if (!application) {
     notFound();
   }
 
-  const application = data as Application;
   const initial: ApplicationFormValues = {
     company: application.company,
     role: application.role,

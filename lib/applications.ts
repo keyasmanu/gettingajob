@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { localDateTimeToUtc } from "@/lib/timezone";
+import { LOCAL_DATE_TIME, localDateTimeToUtc } from "@/lib/timezone";
 import {
   APPLICATION_STATUSES,
   type Application,
@@ -17,7 +17,6 @@ export const APPLICATION_COLUMNS =
   "id, company, role, job_url, status, applied_on, deadline_at, notes";
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DATE_TIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 const idSchema = z.uuid();
 const statusSchema = z.enum(APPLICATION_STATUSES, {
   error: "Choose a valid status.",
@@ -54,6 +53,27 @@ export async function listApplications(
   }
 
   return (data ?? []) as Application[];
+}
+
+/** Loads one application that belongs to the user, or null when none matches. */
+export async function getApplicationForUser(
+  supabase: SupabaseClient,
+  id: string,
+  userId: string,
+): Promise<Application | null> {
+  const { data, error } = await supabase
+    .from("applications")
+    .select(APPLICATION_COLUMNS)
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Load application failed:", error.message);
+    throw new Error("Could not load the application.");
+  }
+
+  return (data as Application | null) ?? null;
 }
 
 function isApplicationStatus(value: string): value is ApplicationStatus {
@@ -121,7 +141,7 @@ const applicationSchema = z.object({
     .string()
     .trim()
     .refine(
-      (value) => value === "" || DATE_TIME_LOCAL.test(value),
+      (value) => value === "" || LOCAL_DATE_TIME.test(value),
       "Enter a valid deadline date and time.",
     )
     .transform((value) => (value === "" ? null : value)),

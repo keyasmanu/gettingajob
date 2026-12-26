@@ -118,7 +118,7 @@ async function Board() {
                     className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950"
                   >
                     <Link
-                      href={`/applications/${application.id}/edit`}
+                      href={`/applications/${application.id}`}
                       className="block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 dark:focus-visible:ring-zinc-100 dark:focus-visible:ring-offset-zinc-950"
                     >
                       <p className="font-medium break-words">

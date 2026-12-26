@@ -1,6 +1,6 @@
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
 
-const LOCAL_DATE_TIME =
+export const LOCAL_DATE_TIME =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
 export function isValidTimeZone(timeZone: string): boolean {
