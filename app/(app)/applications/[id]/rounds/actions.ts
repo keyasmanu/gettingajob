@@ -20,12 +20,12 @@ const ROUND_NOT_FOUND = "Round not found.";
 const SAVE_FAILED = "Could not save the round. Please try again.";
 const DELETE_FAILED = "Could not delete the round. Please try again.";
 
-/** Checks that the application exists and belongs to the user. */
+/** Returns an error message when the application is not usable, otherwise null. */
 async function checkApplication(
   supabase: SupabaseClient,
   applicationId: string,
   userId: string,
-): Promise<"ok" | "missing" | "error"> {
+): Promise<string | null> {
   const { data, error } = await supabase
     .from("applications")
     .select("id")
@@ -35,9 +35,15 @@ async function checkApplication(
 
   if (error) {
     console.error("Load application failed:", error.message);
-    return "error";
+    return SAVE_FAILED;
   }
-  return data ? "ok" : "missing";
+  return data ? null : APPLICATION_NOT_FOUND;
+}
+
+/** Refreshes the application page and returns to it. */
+function returnToApplication(applicationId: string): never {
+  revalidatePath(`/applications/${applicationId}`);
+  redirect(`/applications/${applicationId}`);
 }
 
 export async function createRound(
@@ -52,12 +58,9 @@ export async function createRound(
   }
 
   const supabase = await createClient();
-  const access = await checkApplication(supabase, applicationId, user.id);
-  if (access === "missing") {
-    return { error: APPLICATION_NOT_FOUND, values };
-  }
-  if (access === "error") {
-    return { error: SAVE_FAILED, values };
+  const accessError = await checkApplication(supabase, applicationId, user.id);
+  if (accessError) {
+    return { error: accessError, values };
   }
 
   const timeZone = await getUserTimeZone(supabase, user.id);
@@ -77,8 +80,7 @@ export async function createRound(
     return { error: SAVE_FAILED, values };
   }
 
-  revalidatePath(`/applications/${applicationId}`);
-  redirect(`/applications/${applicationId}`);
+  returnToApplication(applicationId);
 }
 
 export async function updateRound(
@@ -119,8 +121,7 @@ export async function updateRound(
     return { error: ROUND_NOT_FOUND, values };
   }
 
-  revalidatePath(`/applications/${applicationId}`);
-  redirect(`/applications/${applicationId}`);
+  returnToApplication(applicationId);
 }
 
 export async function deleteRound(
@@ -154,6 +155,5 @@ export async function deleteRound(
     return { error: ROUND_NOT_FOUND };
   }
 
-  revalidatePath(`/applications/${applicationId}`);
-  redirect(`/applications/${applicationId}`);
+  returnToApplication(applicationId);
 }

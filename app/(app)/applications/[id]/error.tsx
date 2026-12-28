@@ -10,14 +10,14 @@ export default function ApplicationDetailError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Application detail page error:", error.message);
+    console.error("Application page error:", error.message);
   }, [error]);
 
   return (
     <section role="alert" className="flex flex-col items-start gap-3">
       <h1 className="text-2xl font-semibold">Something went wrong</h1>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        We could not load the application. Please try again.
+        We could not load this page. Please try again.
       </p>
       <button
         type="button"

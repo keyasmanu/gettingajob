@@ -195,6 +195,7 @@ async function ApplicationDetail({ params }: PageProps) {
           Add round
         </h2>
         <RoundForm
+          key={rounds.length}
           action={createRound}
           initial={emptyRoundValues}
           submitLabel="Add round"
