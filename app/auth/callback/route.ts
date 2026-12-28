@@ -12,12 +12,29 @@ const OTP_TYPES = new Set<EmailOtpType>([
   "email",
 ]);
 
-/** Handles the link in the confirmation email and starts the session. */
+/** Accepts only internal paths that start with a single slash. */
+function safeNextPath(value: string | null, origin: string): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return null;
+  }
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) {
+    return null;
+  }
+  try {
+    return new URL(value, origin).origin === origin ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Handles email links: confirms the account or starts a password reset session. */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
+  const rawNext = searchParams.get("next");
+  const isRecovery = type === "recovery" || rawNext === "/reset-password";
 
   const supabase = await createClient();
   let confirmed = false;
@@ -33,6 +50,14 @@ export async function GET(request: NextRequest) {
     confirmed = !error;
   }
 
-  const target = confirmed ? "/dashboard" : "/login?error=link";
+  let target: string;
+  if (!confirmed) {
+    target = isRecovery ? "/forgot-password?error=expired" : "/login?error=link";
+  } else if (rawNext !== null) {
+    target = safeNextPath(rawNext, origin) ?? "/applications";
+  } else {
+    target = isRecovery ? "/reset-password" : "/dashboard";
+  }
+
   return NextResponse.redirect(new URL(target, origin));
 }

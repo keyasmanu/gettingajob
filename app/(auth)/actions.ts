@@ -1,8 +1,11 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
+import { emailSchema, passwordSchema } from "@/lib/auth-rules";
 import { SupabaseConfigError } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,32 +15,44 @@ export type AuthState = {
   values?: { email: string };
 };
 
-const MIN_PASSWORD_LENGTH = 8;
+export type ResetPasswordField = "password" | "confirm_password";
+
+export type ResetPasswordState = {
+  error?: string;
+  fieldErrors?: Partial<Record<ResetPasswordField, string>>;
+};
 
 const SETUP_ERROR =
   "The site is not set up yet. The owner must fix the Supabase URL in the server settings.";
 const LOGIN_ERROR = "Email or password is wrong.";
 const SIGNUP_ERROR = "Could not create the account. Try again.";
+const RESET_NOTICE =
+  "If an account exists for that email, we've sent a reset link";
+const UPDATE_FAILED = "Could not update the password. Please try again.";
 
-type Credentials = { email: string; password: string };
+const credentialsSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+});
+
+type Credentials = z.infer<typeof credentialsSchema>;
+
+function readEmail(formData: FormData): string {
+  return String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+}
 
 function readCredentials(formData: FormData): Credentials {
   return {
-    email: String(formData.get("email") ?? "")
-      .trim()
-      .toLowerCase(),
+    email: readEmail(formData),
     password: String(formData.get("password") ?? ""),
   };
 }
 
-function credentialError({ email, password }: Credentials): string | null {
-  if (!email.includes("@") || email.length < 5) {
-    return "Enter a valid email address.";
-  }
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return `Use at least ${MIN_PASSWORD_LENGTH} characters for the password.`;
-  }
-  return null;
+function credentialError(credentials: Credentials): string | null {
+  const result = credentialsSchema.safeParse(credentials);
+  return result.success ? null : result.error.issues[0].message;
 }
 
 /** Turns a thrown error into a friendly message and keeps the details in the server log. */
@@ -46,16 +61,26 @@ function failureMessage(error: unknown, fallback: string): string {
   return error instanceof SupabaseConfigError ? SETUP_ERROR : fallback;
 }
 
-/** The public address of this site, used in the confirmation email link. */
+/** The public address of this site, used in email links. */
 async function readOrigin(): Promise<string> {
   const headerList = await headers();
+  const forwardedHost = headerList
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const forwardedProto = headerList
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim();
+  if (forwardedHost) {
+    return `${forwardedProto || "https"}://${forwardedHost}`;
+  }
   const origin = headerList.get("origin");
   if (origin) {
     return origin;
   }
   const host = headerList.get("host") ?? "localhost:3000";
-  const protocol = headerList.get("x-forwarded-proto") ?? "http";
-  return `${protocol}://${host}`;
+  return `http://${host}`;
 }
 
 export async function login(
@@ -122,4 +147,86 @@ export async function signup(
     notice: "Check your email to confirm the account, then log in.",
     values,
   };
+}
+
+export async function requestPasswordReset(
+  _state: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const email = readEmail(formData);
+  const values = { email };
+  const parsed = emailSchema.safeParse(email);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message, values };
+  }
+
+  try {
+    const supabase = await createClient();
+    const origin = await readOrigin();
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: `${origin}/auth/callback?next=/reset-password`,
+    });
+    if (error) {
+      console.error("Password reset request failed:", error.message);
+    }
+  } catch (error) {
+    if (error instanceof SupabaseConfigError) {
+      return { error: SETUP_ERROR, values };
+    }
+    console.error("Password reset request failed:", error);
+  }
+
+  return { notice: RESET_NOTICE, values };
+}
+
+export async function resetPassword(
+  _state: ResetPasswordState,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirm_password") ?? "");
+
+  let supabase: SupabaseClient;
+  let hasSession = false;
+  try {
+    supabase = await createClient();
+    const { data, error } = await supabase.auth.getUser();
+    hasSession = !error && data.user !== null;
+  } catch (error) {
+    if (error instanceof SupabaseConfigError) {
+      return { error: SETUP_ERROR };
+    }
+    console.error("Check reset session failed:", error);
+    return { error: UPDATE_FAILED };
+  }
+
+  if (!hasSession) {
+    redirect("/forgot-password?error=expired");
+  }
+
+  const parsed = passwordSchema.safeParse(password);
+  if (!parsed.success) {
+    return { fieldErrors: { password: parsed.error.issues[0].message } };
+  }
+  if (password !== confirmPassword) {
+    return { fieldErrors: { confirm_password: "Passwords do not match." } };
+  }
+
+  let updated = false;
+  try {
+    const { error } = await supabase.auth.updateUser({ password: parsed.data });
+    if (error) {
+      console.error("Password update failed:", error.message);
+    } else {
+      updated = true;
+    }
+  } catch (error) {
+    console.error("Password update failed:", error);
+  }
+
+  if (!updated) {
+    return { error: UPDATE_FAILED };
+  }
+
+  redirect("/applications?notice=password-updated");
 }

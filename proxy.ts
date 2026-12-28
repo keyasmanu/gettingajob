@@ -3,7 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/session";
 
 /** Pages that a logged-out visitor may open. */
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/auth/callback"];
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/auth/callback",
+];
 const AUTH_PATHS = ["/login", "/signup"];
 
 function isPublicPath(pathname: string): boolean {
