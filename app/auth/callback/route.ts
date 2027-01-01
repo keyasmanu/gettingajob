@@ -1,4 +1,5 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +24,27 @@ function safeNextPath(value: string | null): string | null {
   return value;
 }
 
+/** Keeps only the safe error fields for the log: no codes, tokens or messages. */
+function errorDetails(error: unknown): {
+  name?: string;
+  code?: string;
+  status?: number;
+} {
+  if (!error || typeof error !== "object") {
+    return {};
+  }
+  const { name, code, status } = error as {
+    name?: unknown;
+    code?: unknown;
+    status?: unknown;
+  };
+  return {
+    name: typeof name === "string" ? name : undefined,
+    code: typeof code === "string" ? code : undefined,
+    status: typeof status === "number" ? status : undefined,
+  };
+}
+
 /** Handles email links: confirms the account or starts a password reset session. */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -33,26 +55,65 @@ export async function GET(request: NextRequest) {
   const isRecovery = type === "recovery" || rawNext === "/reset-password";
 
   const supabase = await createClient();
-  let confirmed = false;
+  let source: "code" | "token_hash" | "none" = "none";
+  let verifyError: unknown = null;
 
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    confirmed = !error;
-  } else if (tokenHash && type && OTP_TYPES.has(type as EmailOtpType)) {
-    const { error } = await supabase.auth.verifyOtp({
-      type: type as EmailOtpType,
-      token_hash: tokenHash,
+  try {
+    if (code) {
+      source = "code";
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      verifyError = error;
+    } else if (tokenHash && type && OTP_TYPES.has(type as EmailOtpType)) {
+      source = "token_hash";
+      const { error } = await supabase.auth.verifyOtp({
+        type: type as EmailOtpType,
+        token_hash: tokenHash,
+      });
+      verifyError = error;
+    }
+  } catch (caught) {
+    verifyError = caught;
+  }
+
+  const confirmed = source !== "none" && verifyError === null;
+
+  if (!confirmed) {
+    const step =
+      source === "none"
+        ? "no code or token_hash in the link"
+        : `${source} exchange failed`;
+    console.error(`Auth callback: ${step}`, {
+      type,
+      isRecovery,
+      ...errorDetails(verifyError),
     });
-    confirmed = !error;
+  } else {
+    const cookieStore = await cookies();
+    const hasSessionCookie = cookieStore
+      .getAll()
+      .some(
+        ({ name, value }) =>
+          /-auth-token(\.\d+)?$/.test(name) && value.length > 0,
+      );
+    if (!hasSessionCookie) {
+      console.error(
+        "Auth callback: session created but no session cookie was set",
+      );
+    }
   }
 
   let target: string;
   if (!confirmed) {
     target = isRecovery ? "/forgot-password?error=expired" : "/login?error=link";
-  } else if (rawNext !== null) {
-    target = safeNextPath(rawNext) ?? "/applications";
   } else {
-    target = isRecovery ? "/reset-password" : "/dashboard";
+    const next = safeNextPath(rawNext);
+    if (next) {
+      target = next;
+    } else if (isRecovery) {
+      target = "/reset-password";
+    } else {
+      target = rawNext === null ? "/dashboard" : "/applications";
+    }
   }
 
   return NextResponse.redirect(new URL(target, origin));

@@ -31,6 +31,9 @@ async function ResetPasswordContent() {
   } = await supabase.auth.getUser();
 
   if (!user) {
+    console.error(
+      "Reset password page: no session, redirecting to forgot-password",
+    );
     redirect("/forgot-password?error=expired");
   }
 

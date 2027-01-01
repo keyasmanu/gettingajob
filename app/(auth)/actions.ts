@@ -189,6 +189,9 @@ export async function resetPassword(
   }
 
   if (!hasSession) {
+    console.error(
+      "Reset password action: no session, redirecting to forgot-password",
+    );
     redirect("/forgot-password?error=expired");
   }
 
