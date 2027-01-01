@@ -10,7 +10,7 @@ export default function AppLayout({
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div className="flex items-center gap-4">
             <Link href="/dashboard" className="text-sm font-semibold">
               Placement Tracker
@@ -27,6 +27,12 @@ export default function AppLayout({
                 className="rounded px-1 py-0.5 text-zinc-600 outline-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
               >
                 Applications
+              </Link>
+              <Link
+                href="/upcoming"
+                className="rounded px-1 py-0.5 text-zinc-600 outline-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                Upcoming
               </Link>
             </nav>
           </div>

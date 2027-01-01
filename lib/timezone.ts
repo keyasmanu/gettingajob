@@ -109,6 +109,26 @@ export function localDateTimeToUtc(
   return new Date(instant);
 }
 
+/**
+ * Whole calendar days between now and a stored UTC timestamp, counted in the
+ * given timezone. Same day is 0, tomorrow is 1, yesterday is -1.
+ */
+export function calendarDayDifference(
+  iso: string,
+  nowMs: number,
+  timeZone: string,
+): number | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const dayNumber = (ms: number) => {
+    const { year, month, day } = wallParts(ms, timeZone);
+    return Date.UTC(year, month - 1, day) / 86_400_000;
+  };
+  return dayNumber(date.getTime()) - dayNumber(nowMs);
+}
+
 /** Formats a stored UTC timestamp for display in the user's timezone. */
 export function formatInTimeZone(iso: string, timeZone: string): string {
   const date = new Date(iso);
