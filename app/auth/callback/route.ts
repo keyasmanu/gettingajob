@@ -76,8 +76,11 @@ export async function GET(request: NextRequest) {
   }
 
   const confirmed = source !== "none" && verifyError === null;
+  // Recovery links can carry tokens after "#". That part never reaches the
+  // server, so /reset-password reads it in the browser.
+  const readFragment = !confirmed && source === "none" && isRecovery;
 
-  if (!confirmed) {
+  if (!confirmed && !readFragment) {
     const step =
       source === "none"
         ? "no code or token_hash in the link"
@@ -87,7 +90,7 @@ export async function GET(request: NextRequest) {
       isRecovery,
       ...errorDetails(verifyError),
     });
-  } else {
+  } else if (confirmed) {
     const cookieStore = await cookies();
     const hasSessionCookie = cookieStore
       .getAll()
@@ -103,7 +106,12 @@ export async function GET(request: NextRequest) {
   }
 
   let target: string;
-  if (!confirmed) {
+  if (readFragment) {
+    console.warn(
+      "Auth callback: no query token; /reset-password will read the URL fragment",
+    );
+    target = "/reset-password";
+  } else if (!confirmed) {
     target = isRecovery ? "/forgot-password?error=expired" : "/login?error=link";
   } else {
     const next = safeNextPath(rawNext);

@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { createClient } from "@/lib/supabase/server";
-
-import { ResetPasswordForm } from "./reset-password-form";
+import { ResetPasswordGate } from "./reset-password-form";
 
 export const metadata: Metadata = {
   title: "Reset password | Placement Tracker",
@@ -18,24 +15,8 @@ export default function ResetPasswordPage() {
         Choose a new password for your account.
       </p>
       <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-        <ResetPasswordContent />
+        <ResetPasswordGate />
       </Suspense>
     </>
   );
-}
-
-async function ResetPasswordContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    console.error(
-      "Reset password page: no session, redirecting to forgot-password",
-    );
-    redirect("/forgot-password?error=expired");
-  }
-
-  return <ResetPasswordForm />;
 }

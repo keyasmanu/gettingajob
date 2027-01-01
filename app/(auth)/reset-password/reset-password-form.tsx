@@ -1,11 +1,85 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
+
+import { createClient } from "@/lib/supabase/browser";
 
 import { resetPassword } from "../actions";
 import { authButtonClass, authFieldClass } from "../field-styles";
 
-export function ResetPasswordForm() {
+/**
+ * Starts the session from the recovery link, then shows the form only when a
+ * valid session exists. Recovery links can put the tokens after "#", which the
+ * server never sees.
+ */
+export function ResetPasswordGate() {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function openSession() {
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken || refreshToken) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}`,
+        );
+      }
+
+      const supabase = createClient();
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error) {
+          console.error("Reset password link: could not start a session", {
+            name: error.name,
+            code: error.code,
+            status: error.status,
+          });
+        }
+      }
+
+      const { data } = await supabase.auth.getUser();
+      if (!active) {
+        return;
+      }
+      if (data.user) {
+        setReady(true);
+      } else {
+        router.replace("/forgot-password?error=expired");
+      }
+    }
+
+    openSession().catch(() => {
+      console.error("Reset password link: session check failed");
+      if (active) {
+        router.replace("/forgot-password?error=expired");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (!ready) {
+    return (
+      <p className="text-sm text-zinc-500">Checking your reset link…</p>
+    );
+  }
+
+  return <ResetPasswordForm />;
+}
+
+function ResetPasswordForm() {
   const [state, formAction, isPending] = useActionState(resetPassword, {});
   const errors = state.fieldErrors ?? {};
 
