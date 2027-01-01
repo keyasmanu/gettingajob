@@ -2,30 +2,8 @@
 
 import { useActionState } from "react";
 
-import { resetPassword, type ResetPasswordField } from "../actions";
-
-const fieldClass =
-  "mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-100 dark:focus:ring-zinc-100/30";
-
-function FieldError({
-  field,
-  message,
-}: {
-  field: ResetPasswordField;
-  message?: string;
-}) {
-  if (!message) {
-    return null;
-  }
-  return (
-    <p
-      id={`reset-${field}-error`}
-      className="mt-1 text-sm text-red-600 dark:text-red-400"
-    >
-      {message}
-    </p>
-  );
-}
+import { resetPassword } from "../actions";
+import { authButtonClass, authFieldClass } from "../field-styles";
 
 export function ResetPasswordForm() {
   const [state, formAction, isPending] = useActionState(resetPassword, {});
@@ -46,14 +24,23 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={
-            errors.password ? "reset-password-error" : "password-hint"
+            errors.password
+              ? "password-hint reset-password-error"
+              : "password-hint"
           }
-          className={fieldClass}
+          className={authFieldClass}
         />
         <p id="password-hint" className="mt-1 text-xs text-zinc-500">
           At least 8 characters.
         </p>
-        <FieldError field="password" message={errors.password} />
+        {errors.password ? (
+          <p
+            id="reset-password-error"
+            className="mt-1 text-sm text-red-600 dark:text-red-400"
+          >
+            {errors.password}
+          </p>
+        ) : null}
       </div>
       <div>
         <label htmlFor="confirm_password" className="text-sm font-medium">
@@ -70,12 +57,16 @@ export function ResetPasswordForm() {
           aria-describedby={
             errors.confirm_password ? "reset-confirm_password-error" : undefined
           }
-          className={fieldClass}
+          className={authFieldClass}
         />
-        <FieldError
-          field="confirm_password"
-          message={errors.confirm_password}
-        />
+        {errors.confirm_password ? (
+          <p
+            id="reset-confirm_password-error"
+            className="mt-1 text-sm text-red-600 dark:text-red-400"
+          >
+            {errors.confirm_password}
+          </p>
+        ) : null}
       </div>
 
       {state.error ? (
@@ -84,11 +75,7 @@ export function ResetPasswordForm() {
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="min-h-11 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
-      >
+      <button type="submit" disabled={isPending} className={authButtonClass}>
         {isPending ? "Saving…" : "Save new password"}
       </button>
     </form>

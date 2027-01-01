@@ -13,18 +13,14 @@ const OTP_TYPES = new Set<EmailOtpType>([
 ]);
 
 /** Accepts only internal paths that start with a single slash. */
-function safeNextPath(value: string | null, origin: string): string | null {
+function safeNextPath(value: string | null): string | null {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
     return null;
   }
   if (/[\u0000-\u001f\u007f\\]/.test(value)) {
     return null;
   }
-  try {
-    return new URL(value, origin).origin === origin ? value : null;
-  } catch {
-    return null;
-  }
+  return value;
 }
 
 /** Handles email links: confirms the account or starts a password reset session. */
@@ -54,7 +50,7 @@ export async function GET(request: NextRequest) {
   if (!confirmed) {
     target = isRecovery ? "/forgot-password?error=expired" : "/login?error=link";
   } else if (rawNext !== null) {
-    target = safeNextPath(rawNext, origin) ?? "/applications";
+    target = safeNextPath(rawNext) ?? "/applications";
   } else {
     target = isRecovery ? "/reset-password" : "/dashboard";
   }

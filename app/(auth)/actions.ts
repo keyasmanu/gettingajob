@@ -15,11 +15,9 @@ export type AuthState = {
   values?: { email: string };
 };
 
-export type ResetPasswordField = "password" | "confirm_password";
-
 export type ResetPasswordState = {
   error?: string;
-  fieldErrors?: Partial<Record<ResetPasswordField, string>>;
+  fieldErrors?: { password?: string; confirm_password?: string };
 };
 
 const SETUP_ERROR =
@@ -35,24 +33,10 @@ const credentialsSchema = z.object({
   password: passwordSchema,
 });
 
-type Credentials = z.infer<typeof credentialsSchema>;
-
 function readEmail(formData: FormData): string {
   return String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
-}
-
-function readCredentials(formData: FormData): Credentials {
-  return {
-    email: readEmail(formData),
-    password: String(formData.get("password") ?? ""),
-  };
-}
-
-function credentialError(credentials: Credentials): string | null {
-  const result = credentialsSchema.safeParse(credentials);
-  return result.success ? null : result.error.issues[0].message;
 }
 
 /** Turns a thrown error into a friendly message and keeps the details in the server log. */
@@ -87,18 +71,20 @@ export async function login(
   _state: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  const credentials = readCredentials(formData);
-  const values = { email: credentials.email };
-
-  const validationError = credentialError(credentials);
-  if (validationError) {
-    return { error: validationError, values };
+  const email = readEmail(formData);
+  const values = { email };
+  const parsed = credentialsSchema.safeParse({
+    email,
+    password: String(formData.get("password") ?? ""),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message, values };
   }
 
   let authFailed = false;
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword(credentials);
+    const { error } = await supabase.auth.signInWithPassword(parsed.data);
     authFailed = error !== null;
   } catch (error) {
     return { error: failureMessage(error, "Could not log in. Try again."), values };
@@ -115,19 +101,21 @@ export async function signup(
   _state: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  const credentials = readCredentials(formData);
-  const values = { email: credentials.email };
-
-  const validationError = credentialError(credentials);
-  if (validationError) {
-    return { error: validationError, values };
+  const email = readEmail(formData);
+  const values = { email };
+  const parsed = credentialsSchema.safeParse({
+    email,
+    password: String(formData.get("password") ?? ""),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message, values };
   }
 
   let signedIn = false;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signUp({
-      ...credentials,
+      ...parsed.data,
       options: { emailRedirectTo: `${await readOrigin()}/auth/callback` },
     });
     if (error) {
