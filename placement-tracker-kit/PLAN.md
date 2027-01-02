@@ -33,7 +33,7 @@ Rules for a smooth session
 - [ ] 4.4 Redeploy and confirm one real digest arrives.
 
 ## Phase 5: Portfolio polish
-- [ ] 5.1 Seeded demo account and a "Try the demo" button.
+- [x] 5.1 Seeded demo account and a "Try the demo" button.
 - [x] 5.2 Responsive pass and dark mode.
 - [x] 5.3 README with screenshots, features, stack and local setup (see skills/ui-and-quality.md).
 - [ ] 5.4 Add the live link, repo and one result line to the portfolio.

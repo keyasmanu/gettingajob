@@ -24,6 +24,10 @@ export type ResetPasswordState = {
 const SETUP_ERROR =
   "The site is not set up yet. The owner must fix the Supabase URL in the server settings.";
 const LOGIN_ERROR = "Email or password is wrong.";
+const UNCONFIRMED_ERROR =
+  "Confirm your email first. Open the link we sent you, then log in.";
+const EMAIL_LIMIT_ERROR =
+  "Too many emails were sent from this site. Try again in about an hour.";
 const SIGNUP_ERROR = "Could not create the account. Try again.";
 const RESET_NOTICE =
   "If an account exists for that email, we've sent a reset link";
@@ -85,17 +89,20 @@ export async function login(
     return { error: parsed.error.issues[0].message, values };
   }
 
-  let authFailed = false;
+  let authError: string | null = null;
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
-    authFailed = error !== null;
+    if (error) {
+      authError =
+        error.code === "email_not_confirmed" ? UNCONFIRMED_ERROR : LOGIN_ERROR;
+    }
   } catch (error) {
     return { error: failureMessage(error, "Could not log in. Try again."), values };
   }
 
-  if (authFailed) {
-    return { error: LOGIN_ERROR, values };
+  if (authError) {
+    return { error: authError, values };
   }
 
   redirect("/dashboard");
@@ -149,7 +156,13 @@ export async function signup(
     });
     if (error) {
       console.error("Sign up failed:", error);
-      return { error: SIGNUP_ERROR, values };
+      return {
+        error:
+          error.code === "over_email_send_rate_limit"
+            ? EMAIL_LIMIT_ERROR
+            : SIGNUP_ERROR,
+        values,
+      };
     }
     signedIn = data.session !== null;
   } catch (error) {
