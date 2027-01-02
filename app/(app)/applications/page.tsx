@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import {
+  filterApplications,
+  hasActiveFilters,
+  listCompanies,
+  parseApplicationFilters,
+  type FilterSearchParams,
+} from "@/lib/application-filters";
 import { listApplications } from "@/lib/applications";
 import { requireUser } from "@/lib/auth";
 import { getUserTimeZone } from "@/lib/profile";
@@ -9,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatInTimeZone } from "@/lib/timezone";
 
 import { EmptyApplications } from "./empty-state";
+import { FilterBar } from "./filter-bar";
 import { primaryLinkClass, secondaryLinkClass } from "./link-styles";
 import { StatusBadge } from "./status-badge";
 
@@ -17,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<FilterSearchParams & { notice?: string }>;
 };
 
 export default function ApplicationsPage({ searchParams }: PageProps) {
@@ -47,7 +55,7 @@ export default function ApplicationsPage({ searchParams }: PageProps) {
 
 async function ApplicationList({ searchParams }: PageProps) {
   const user = await requireUser();
-  const { notice } = await searchParams;
+  const { notice, ...filterParams } = await searchParams;
   const supabase = await createClient();
   const timeZone = await getUserTimeZone(supabase, user.id);
   const applications = await listApplications(supabase, user.id);
@@ -71,11 +79,23 @@ async function ApplicationList({ searchParams }: PageProps) {
     );
   }
 
+  const companies = listCompanies(applications);
+  const filters = parseApplicationFilters(filterParams, companies);
+  const matches = filterApplications(applications, filters);
+
   return (
     <>
       {passwordNotice}
-      <ul className="mt-6 flex flex-col gap-3">
-        {applications.map((application) => (
+      <FilterBar filters={filters} companies={companies} />
+      {hasActiveFilters(filters) ? (
+        <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
+          {matches.length} of {applications.length}{" "}
+          {applications.length === 1 ? "application" : "applications"}
+        </p>
+      ) : null}
+      {matches.length === 0 ? <NoMatches /> : null}
+      <ul className="mt-6 flex flex-col gap-3 empty:hidden">
+        {matches.map((application) => (
           <li key={application.id}>
             <Link
               href={`/applications/${application.id}`}
@@ -98,5 +118,19 @@ async function ApplicationList({ searchParams }: PageProps) {
         ))}
       </ul>
     </>
+  );
+}
+
+function NoMatches() {
+  return (
+    <div className="mt-6 rounded-xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700">
+      <h2 className="text-lg font-semibold">No matches</h2>
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        Try a different search, or clear the filters to see everything.
+      </p>
+      <Link href="/applications" className={`mt-4 ${secondaryLinkClass}`}>
+        Clear filters
+      </Link>
+    </div>
   );
 }
