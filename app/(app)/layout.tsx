@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { logout } from "./actions";
+import { DemoBanner } from "./demo-banner";
 
 export default function AppLayout({
   children,
@@ -46,6 +48,9 @@ export default function AppLayout({
           </form>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <DemoBanner />
+      </Suspense>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
         {children}
       </main>

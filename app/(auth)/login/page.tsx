@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { DemoButton } from "@/components/demo-button";
+
 import { login } from "../actions";
 import { AuthForm } from "../auth-form";
 
@@ -21,6 +23,7 @@ export default function LoginPage() {
           Forgot password?
         </Link>
       </p>
+      <DemoButton />
       <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">
         No account yet?{" "}
         <Link href="/signup" className="font-medium underline">

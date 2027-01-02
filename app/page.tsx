@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { DemoButton } from "@/components/demo-button";
+
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-16">
@@ -23,6 +25,7 @@ export default function Home() {
             Log in
           </Link>
         </div>
+        <DemoButton />
       </main>
     </div>
   );

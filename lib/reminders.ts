@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
+import { isDemoEmail } from "@/lib/demo";
 import { sendDigest } from "@/lib/email";
 import { getUserTimeZone } from "@/lib/profile";
 import { utcToLocalDateTimeInput } from "@/lib/timezone";
@@ -77,11 +78,10 @@ async function listAllUsers(supabase: SupabaseClient): Promise<User[]> {
  * profiles.email, so using it could send mail to a stranger.
  */
 function reminderEmail(user: User): string | null {
-  if (!user.email || !user.email_confirmed_at) {
+  if (!user.email || !user.email_confirmed_at || isDemoEmail(user.email)) {
     return null;
   }
-  const demoEmail = process.env.DEMO_USER_EMAIL?.trim().toLowerCase();
-  return user.email.toLowerCase() === demoEmail ? null : user.email;
+  return user.email;
 }
 
 async function remindUser(

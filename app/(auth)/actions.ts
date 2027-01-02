@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { emailSchema, passwordSchema } from "@/lib/auth-rules";
+import { getDemoCredentials, isDemoEmail } from "@/lib/demo";
 import { SupabaseConfigError } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,9 @@ const LOGIN_ERROR = "Email or password is wrong.";
 const SIGNUP_ERROR = "Could not create the account. Try again.";
 const RESET_NOTICE =
   "If an account exists for that email, we've sent a reset link";
+const DEMO_ERROR = "The demo is not available right now. Try again later.";
+const DEMO_PASSWORD_ERROR =
+  "The demo account is shared, so its password cannot be changed.";
 const UPDATE_FAILED = "Could not update the password. Please try again.";
 
 const credentialsSchema = z.object({
@@ -97,6 +101,31 @@ export async function login(
   redirect("/dashboard");
 }
 
+/** Opens the shared demo account. The password never leaves the server. */
+export async function demoLogin(): Promise<AuthState> {
+  const credentials = getDemoCredentials();
+  if (!credentials) {
+    return { error: DEMO_ERROR };
+  }
+
+  try {
+    const supabase = await createClient();
+    // Keeps a visitor who is already logged in on their own account.
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) {
+      const { error } = await supabase.auth.signInWithPassword(credentials);
+      if (error) {
+        console.error("Demo login failed:", error.message);
+        return { error: DEMO_ERROR };
+      }
+    }
+  } catch (error) {
+    return { error: failureMessage(error, DEMO_ERROR) };
+  }
+
+  redirect("/dashboard");
+}
+
 export async function signup(
   _state: AuthState,
   formData: FormData,
@@ -147,6 +176,9 @@ export async function requestPasswordReset(
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message, values };
   }
+  if (isDemoEmail(parsed.data)) {
+    return { notice: RESET_NOTICE, values };
+  }
 
   try {
     const supabase = await createClient();
@@ -176,10 +208,12 @@ export async function resetPassword(
 
   let supabase: SupabaseClient;
   let hasSession = false;
+  let isDemo = false;
   try {
     supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
     hasSession = !error && data.user !== null;
+    isDemo = isDemoEmail(data.user?.email);
   } catch (error) {
     if (error instanceof SupabaseConfigError) {
       return { error: SETUP_ERROR };
@@ -193,6 +227,10 @@ export async function resetPassword(
       "Reset password action: no session, redirecting to forgot-password",
     );
     redirect("/forgot-password?error=expired");
+  }
+
+  if (isDemo) {
+    return { error: DEMO_PASSWORD_ERROR };
   }
 
   const parsed = passwordSchema.safeParse(password);
