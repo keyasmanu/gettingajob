@@ -1,55 +1,72 @@
 # Placement Tracker
 
-Track placement and internship applications, deadlines and interview rounds in
-one place, and get a daily email of what is coming up.
+A full-stack web app that keeps job and internship applications, deadlines and
+interview rounds in one place, and emails a daily summary of what is due.
 
-**Live demo:** `ADD-LIVE-URL` (click **Try the demo**, no signup needed)
+**Next.js 16 · React 19 · TypeScript · Supabase (Postgres) · Tailwind CSS 4**
 
-The demo is a shared account with made-up data. Please do not enter real details.
+![Dashboard with application counts by status and a list of items that need attention](docs/screenshots/dashboard.jpg)
 
-## Screenshots
+## Why I built it
 
-<!-- Add the images to docs/screenshots/, then replace each line below with:
-![Status board](docs/screenshots/board.png) -->
-
-- _Screenshot to add: status board_
-- _Screenshot to add: Upcoming page with an overdue item_
-- _Screenshot to add: applications list on a phone, in dark mode_
+During placement season, students track many companies at once: different
+deadlines, online assessments and several interview rounds. Spreadsheets hold
+the data but do not show what needs attention today. This app does.
 
 ## Features
 
+- **Dashboard:** counts for each status, plus overdue items and what is due next
 - **Applications:** add, edit and delete applications with a status, deadline, job link and notes
 - **Status board:** one column per status, from wishlist to offer
 - **Interview rounds:** schedule rounds for each application and mark them completed
-- **Upcoming page:** deadlines and rounds sorted by date, with overdue items labelled
-- **Search and filters:** by text, status and company, kept in the URL
+- **Upcoming page:** every deadline and round in date order, with overdue items labelled
+- **Search and filters:** by text, status and company, kept in the URL so views can be bookmarked
 - **Daily email digest:** one email listing what is due in the next 48 hours
 - **Accounts:** sign up, log in and reset a password by email
+- **Demo mode:** a shared account with made-up data, so visitors can try it without signing up
 - **Responsive, with dark mode** that follows the device setting
 
-## Tech stack
-
-- Next.js 16 (App Router), React 19 and TypeScript
-- Tailwind CSS 4
-- Supabase (Postgres and Auth)
-- zod for input validation
-- Resend for email
-- Vercel for hosting and the daily cron job
+| Status board | Upcoming, on a phone in dark mode |
+| --- | --- |
+| <img src="docs/screenshots/board.jpg" alt="Status board with a column of application cards for each status" width="560"> | <img src="docs/screenshots/upcoming-mobile.jpg" alt="Upcoming page on a phone, with an overdue deadline in red" width="240"> |
 
 ## How it works
 
-- **Data access:** every table has Row Level Security, so the database itself
-  limits each user to their own rows. The server takes the user ID from the
-  session, never from a form.
-- **Changes:** forms use Server Actions, and zod checks the input on the server.
-- **Dates:** times are stored in UTC and shown in the user's timezone. "Today"
-  and "Tomorrow" are worked out by calendar day in that timezone.
-- **Reminders:** Vercel Cron calls `/api/cron/reminders` once a day with a secret
-  header. The route finds items due in the next 48 hours, sends one digest per
-  user, then records what it sent. An item is normally emailed once, and again
-  only if its due date moves to another day.
-- **Service role key:** the key that bypasses Row Level Security is used only by
-  the cron route and never reaches the browser.
+```mermaid
+flowchart LR
+  Browser -->|Pages and Server Actions| App[Next.js on Vercel]
+  App -->|User session, RLS applied| DB[(Supabase Postgres)]
+  Cron[Vercel Cron, once a day] -->|Secret header| Job[Reminders route]
+  Job -->|Service role key| DB
+  Job -->|One digest per user| Resend
+```
+
+## Engineering decisions
+
+- **Privacy is enforced by the database.** Every table has Row Level Security,
+  so a user can reach only their own rows even if the app code has a bug. The
+  server takes the user ID from the session, never from a form.
+- **Input is checked on the server.** Forms use Server Actions, and zod validates
+  the input before anything is saved.
+- **Dates follow the user's timezone.** Times are stored in UTC. "Today",
+  "Tomorrow" and "Overdue" are worked out in the timezone on the user's profile.
+- **Reminders avoid repeats.** The job records each item only after its email is
+  sent. An item is normally emailed once, and again only if its due date moves to
+  another day. One user's failure does not stop the others.
+- **The powerful key has one job.** The service role key bypasses Row Level
+  Security, so only the reminders route uses it, and it never reaches the browser.
+- **It runs on free plans.** One daily cron job and a single email function keep
+  it within the free limits of Vercel, Supabase and Resend.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `app/(app)` | Logged-in pages: dashboard, applications, board and upcoming |
+| `app/(auth)` | Sign up, log in and password reset |
+| `app/api/cron/reminders` | The daily reminders route |
+| `lib` | Database queries, validation, dates, email and reminders |
+| `supabase` | Database schema with RLS policies, and demo data |
 
 ## Local setup
 
@@ -93,3 +110,9 @@ that file in the SQL Editor. Run it again at any time to reset the demo.
 - Without a verified domain, Resend delivers only to the Resend account owner's
   email address.
 - Demo visitors share one account, so they can see and change each other's edits.
+
+## Ideas for later
+
+- Fill in an application from a pasted job link or message
+- Calendar export for deadlines and rounds
+- Automated tests and error monitoring
