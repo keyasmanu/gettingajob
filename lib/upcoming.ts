@@ -87,28 +87,39 @@ type RoundRow = {
   };
 };
 
-/**
- * Loads the user's upcoming deadlines and scheduled rounds. Takes any Supabase
- * client (user session or admin) so the cron route can reuse it.
- */
 export type UpcomingResult = {
   items: UpcomingItem[];
   /** The moment used to sort and window the list, so the UI can compare too. */
   checkedAt: number;
 };
 
+/**
+ * Loads the user's upcoming deadlines and scheduled rounds. Takes any Supabase
+ * client (user session or admin) so the cron route can reuse it. With
+ * dueWithinMs, it returns only items due from now until then, none overdue.
+ */
 export async function listUpcomingItems(
   supabase: SupabaseClient,
   userId: string,
   nowMs: number = Date.now(),
+  dueWithinMs?: number,
 ): Promise<UpcomingResult> {
+  const from = new Date(
+    dueWithinMs === undefined ? nowMs - UPCOMING_OVERDUE_DAYS * DAY_MS : nowMs,
+  ).toISOString();
+  const to =
+    dueWithinMs === undefined
+      ? "infinity"
+      : new Date(nowMs + dueWithinMs).toISOString();
+
   const [deadlinesResult, roundsResult] = await Promise.all([
     supabase
       .from("applications")
       .select("id, company, role, deadline_at")
       .eq("user_id", userId)
       .in("status", DEADLINE_STATUSES)
-      .not("deadline_at", "is", null)
+      .gte("deadline_at", from)
+      .lte("deadline_at", to)
       .order("deadline_at", { ascending: true }),
     supabase
       .from("rounds")
@@ -118,7 +129,8 @@ export async function listUpcomingItems(
       .eq("user_id", userId)
       .eq("status", "scheduled")
       .neq("applications.status", "rejected")
-      .not("scheduled_at", "is", null)
+      .gte("scheduled_at", from)
+      .lte("scheduled_at", to)
       .order("scheduled_at", { ascending: true }),
   ]);
 

@@ -12,6 +12,8 @@ const PUBLIC_PATHS = [
   "/auth/callback",
   "/auth/confirm",
 ];
+/** Has no user session: the route checks CRON_SECRET itself. */
+const CRON_PATH = "/api/cron/reminders";
 const AUTH_PATHS = ["/login", "/signup"];
 
 function isPublicPath(pathname: string): boolean {
@@ -29,8 +31,12 @@ function withCookies(target: NextResponse, source: NextResponse): NextResponse {
 }
 
 export async function proxy(request: NextRequest) {
-  const { response, user } = await updateSession(request);
   const { pathname } = request.nextUrl;
+  if (pathname === CRON_PATH) {
+    return NextResponse.next();
+  }
+
+  const { response, user } = await updateSession(request);
 
   if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
