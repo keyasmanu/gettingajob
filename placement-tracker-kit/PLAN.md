@@ -22,20 +22,20 @@ Rules for a smooth session
 - [x] 2.4 Rounds: add, edit and delete rounds on an application page.
 
 ## Phase 3: Deadlines
-- [ ] 3.1 "Upcoming" page: deadlines and rounds sorted by date, overdue highlighted.
-- [ ] 3.2 Filters by status and company, plus search.
+- [x] 3.1 "Upcoming" page: deadlines and rounds sorted by date, overdue highlighted.
+- [x] 3.2 Filters by status and company, plus search.
 
 ## Phase 4: Email reminders
-- [ ] 4.1 `lib/email.ts` with one `sendDigest(to, items)` function.
-- [ ] 4.2 `/api/cron/reminders` route.
+- [x] 4.1 `lib/email.ts` with one `sendDigest(to, items)` function.
+- [x] 4.2 `/api/cron/reminders` route.
   Prompt: "Read skills/reminders-cron.md and implement the route exactly as described."
 - [ ] 4.3 `vercel.json` with one daily cron. Test the route by hand with the secret header.
 - [ ] 4.4 Redeploy and confirm one real digest arrives.
 
 ## Phase 5: Portfolio polish
 - [ ] 5.1 Seeded demo account and a "Try the demo" button.
-- [ ] 5.2 Responsive pass and dark mode.
-- [ ] 5.3 README with screenshots, features, stack and local setup (see skills/ui-and-quality.md).
+- [x] 5.2 Responsive pass and dark mode.
+- [x] 5.3 README with screenshots, features, stack and local setup (see skills/ui-and-quality.md).
 - [ ] 5.4 Add the live link, repo and one result line to the portfolio.
 
 ## Stretch
