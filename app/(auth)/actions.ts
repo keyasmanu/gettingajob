@@ -94,6 +94,7 @@ export async function login(
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) {
+      console.error("Log in failed:", error.code);
       authError =
         error.code === "email_not_confirmed" ? UNCONFIRMED_ERROR : LOGIN_ERROR;
     }
@@ -174,7 +175,9 @@ export async function signup(
   }
 
   return {
-    notice: "Check your email to confirm the account, then log in.",
+    // Supabase hides whether the email is taken, so cover both cases.
+    notice:
+      "Check your email to confirm the account, then log in. No email? You may already have an account, so try logging in or resetting your password.",
     values,
   };
 }
