@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ApplicationStatus } from "@/types/application";
-import type { RoundStatus, RoundType } from "@/types/round";
+import { ROUND_TYPE_LABELS, type RoundStatus, type RoundType } from "@/types/round";
 import type { UpcomingItem } from "@/types/upcoming";
 
 /** Only these statuses still have a deadline ahead; the rest have met it. */
@@ -19,6 +19,13 @@ export const UPCOMING_OVERDUE_DAYS = 30;
 export const UPCOMING_ITEM_LIMIT = 100;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Names the item for display, for example "Deadline" or "Technical round". */
+export function upcomingItemLabel(item: UpcomingItem): string {
+  return item.kind === "deadline"
+    ? "Deadline"
+    : `${ROUND_TYPE_LABELS[item.roundType]} round`;
+}
 
 /** True when an application with this status still needs its deadline shown. */
 export function isDeadlineStatus(status: ApplicationStatus): boolean {

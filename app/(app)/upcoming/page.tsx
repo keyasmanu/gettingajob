@@ -6,9 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getUserTimeZone } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { calendarDayDifference, formatInTimeZone } from "@/lib/timezone";
-import { listUpcomingItems } from "@/lib/upcoming";
-import { ROUND_TYPE_LABELS } from "@/types/round";
-import type { UpcomingItem } from "@/types/upcoming";
+import { listUpcomingItems, upcomingItemLabel } from "@/lib/upcoming";
 
 import { primaryLinkClass } from "../applications/link-styles";
 
@@ -33,12 +31,6 @@ export default function UpcomingPage() {
       </Suspense>
     </section>
   );
-}
-
-function itemKindLabel(item: UpcomingItem): string {
-  return item.kind === "deadline"
-    ? "Deadline"
-    : `${ROUND_TYPE_LABELS[item.roundType]} round`;
 }
 
 function relativeDayLabel(days: number): string {
@@ -104,7 +96,7 @@ async function UpcomingList() {
                   </span>
                 </p>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  {itemKindLabel(item)} · {formatInTimeZone(item.at, timeZone)}
+                  {upcomingItemLabel(item)} · {formatInTimeZone(item.at, timeZone)}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
