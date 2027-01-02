@@ -35,7 +35,7 @@ export function DeleteApplicationForm({ applicationId }: { applicationId: string
         <button
           type="submit"
           disabled={isPending}
-          className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-60 dark:focus-visible:ring-offset-zinc-950"
         >
           {isPending ? "Deleting…" : "Yes, delete"}
         </button>
@@ -43,7 +43,7 @@ export function DeleteApplicationForm({ applicationId }: { applicationId: string
           type="button"
           onClick={() => setConfirming(false)}
           disabled={isPending}
-          className="min-h-11 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="min-h-11 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900 dark:focus-visible:ring-zinc-100"
         >
           Cancel
         </button>

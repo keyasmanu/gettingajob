@@ -18,8 +18,11 @@ export default function LoginPage() {
         Track your applications and deadlines.
       </p>
       <AuthForm action={login} submitLabel="Log in" passwordAutoComplete="current-password" />
-      <p className="mt-4 text-sm">
-        <Link href="/forgot-password" className="font-medium underline">
+      <p className="mt-2 text-sm">
+        <Link
+          href="/forgot-password"
+          className="inline-flex min-h-11 items-center font-medium underline"
+        >
           Forgot password?
         </Link>
       </p>

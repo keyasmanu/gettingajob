@@ -98,7 +98,7 @@ export function ApplicationForm({
 
       <div>
         <label htmlFor="job_url" className={labelClass}>
-          Job URL <span className="font-normal text-zinc-500">(optional)</span>
+          Job URL <span className="font-normal text-zinc-500 dark:text-zinc-400">(optional)</span>
         </label>
         <input
           id="job_url"
@@ -138,7 +138,7 @@ export function ApplicationForm({
 
       <div>
         <label htmlFor="applied_on" className={labelClass}>
-          Applied date <span className="font-normal text-zinc-500">(optional)</span>
+          Applied date <span className="font-normal text-zinc-500 dark:text-zinc-400">(optional)</span>
         </label>
         <input
           id="applied_on"
@@ -154,7 +154,7 @@ export function ApplicationForm({
 
       <div>
         <label htmlFor="deadline_local" className={labelClass}>
-          Deadline <span className="font-normal text-zinc-500">(optional)</span>
+          Deadline <span className="font-normal text-zinc-500 dark:text-zinc-400">(optional)</span>
         </label>
         <input
           id="deadline_local"
@@ -170,7 +170,7 @@ export function ApplicationForm({
           }
           className={fieldClass}
         />
-        <p id="deadline_local-hint" className="mt-1 text-xs text-zinc-500">
+        <p id="deadline_local-hint" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           Your local time in your profile timezone.
         </p>
         <FieldError field="deadline_local" message={errors.deadline_local} />
@@ -178,7 +178,7 @@ export function ApplicationForm({
 
       <div>
         <label htmlFor="notes" className={labelClass}>
-          Notes <span className="font-normal text-zinc-500">(optional)</span>
+          Notes <span className="font-normal text-zinc-500 dark:text-zinc-400">(optional)</span>
         </label>
         <textarea
           id="notes"
@@ -203,13 +203,13 @@ export function ApplicationForm({
         <button
           type="submit"
           disabled={isPending}
-          className="min-h-11 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          className="min-h-11 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white outline-none hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:focus-visible:ring-zinc-100 dark:focus-visible:ring-offset-zinc-950"
         >
           {isPending ? "Saving…" : submitLabel}
         </button>
         <Link
           href="/applications"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:border-zinc-700 dark:hover:bg-zinc-900 dark:focus-visible:ring-zinc-100"
         >
           Cancel
         </Link>

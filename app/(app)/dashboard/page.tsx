@@ -11,7 +11,7 @@ export default function DashboardPage() {
   return (
     <section>
       <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <Suspense fallback={<p className="mt-2 text-sm text-zinc-500">Loading your account…</p>}>
+      <Suspense fallback={<p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Loading your account…</p>}>
         <AccountSummary />
       </Suspense>
     </section>

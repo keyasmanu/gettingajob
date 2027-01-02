@@ -72,7 +72,7 @@ export function ResetPasswordGate() {
 
   if (!ready) {
     return (
-      <p className="text-sm text-zinc-500">Checking your reset link…</p>
+      <p className="text-sm text-zinc-500 dark:text-zinc-400">Checking your reset link…</p>
     );
   }
 
@@ -104,7 +104,7 @@ function ResetPasswordForm() {
           }
           className={authFieldClass}
         />
-        <p id="password-hint" className="mt-1 text-xs text-zinc-500">
+        <p id="password-hint" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           At least 8 characters.
         </p>
         {errors.password ? (

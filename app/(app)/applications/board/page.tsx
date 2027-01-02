@@ -39,7 +39,7 @@ export default function BoardPage() {
       </div>
       <Suspense
         fallback={
-          <p className="mt-6 text-sm text-zinc-500">Loading your board…</p>
+          <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Loading your board…</p>
         }
       >
         <Board />
@@ -107,7 +107,7 @@ async function Board() {
               </span>
             </h2>
             {columns[status].length === 0 ? (
-              <p className="rounded-lg border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500 dark:border-zinc-700">
+              <p className="rounded-lg border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500 dark:text-zinc-400 dark:border-zinc-700">
                 No applications here.
               </p>
             ) : (
@@ -127,7 +127,7 @@ async function Board() {
                       <p className="text-sm break-words text-zinc-600 dark:text-zinc-400">
                         {application.role}
                       </p>
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                         {application.deadline_at
                           ? `Deadline: ${formatInTimeZone(application.deadline_at, timeZone)}`
                           : "No deadline"}

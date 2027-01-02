@@ -40,7 +40,7 @@ export default function ApplicationPage({ params }: PageProps) {
     <section>
       <Suspense
         fallback={
-          <p className="mt-6 text-sm text-zinc-500">Loading the application…</p>
+          <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Loading the application…</p>
         }
       >
         <ApplicationDetail params={params} />
@@ -74,7 +74,7 @@ async function ApplicationDetail({ params }: PageProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm">
-            <Link href="/applications" className="text-zinc-500 underline">
+            <Link href="/applications" className="inline-flex min-h-11 items-center text-zinc-500 underline dark:text-zinc-400">
               Applications
             </Link>
           </p>
@@ -98,7 +98,7 @@ async function ApplicationDetail({ params }: PageProps) {
 
       <dl className="mt-6 grid gap-3 rounded-xl border border-zinc-200 p-4 text-sm sm:grid-cols-2 dark:border-zinc-800">
         <div>
-          <dt className="text-zinc-500">Deadline</dt>
+          <dt className="text-zinc-500 dark:text-zinc-400">Deadline</dt>
           <dd>
             {application.deadline_at
               ? formatInTimeZone(application.deadline_at, timeZone)
@@ -107,19 +107,19 @@ async function ApplicationDetail({ params }: PageProps) {
         </div>
         {application.applied_on ? (
           <div>
-            <dt className="text-zinc-500">Applied on</dt>
+            <dt className="text-zinc-500 dark:text-zinc-400">Applied on</dt>
             <dd>{application.applied_on}</dd>
           </div>
         ) : null}
         {application.job_url ? (
           <div className="sm:col-span-2">
-            <dt className="text-zinc-500">Job URL</dt>
+            <dt className="text-zinc-500 dark:text-zinc-400">Job URL</dt>
             <dd>
               <a
                 href={application.job_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="break-all underline"
+                className="inline-flex min-h-11 items-center break-all underline"
               >
                 {application.job_url}
               </a>
@@ -130,7 +130,7 @@ async function ApplicationDetail({ params }: PageProps) {
 
       {application.notes ? (
         <div className="mt-4">
-          <h2 className="text-sm font-medium text-zinc-500">Notes</h2>
+          <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Notes</h2>
           <p className="mt-1 text-sm break-words whitespace-pre-line">
             {application.notes}
           </p>
@@ -160,12 +160,12 @@ async function ApplicationDetail({ params }: PageProps) {
                     <p className="font-medium">
                       {ROUND_TYPE_LABELS[round.type]}
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                       {round.scheduled_at
                         ? formatInTimeZone(round.scheduled_at, timeZone)
                         : "Not scheduled"}
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                       {ROUND_STATUS_LABELS[round.status]}
                     </p>
                     {round.notes ? (

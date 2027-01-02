@@ -44,7 +44,7 @@ export default function ApplicationsPage({ searchParams }: PageProps) {
       </div>
       <Suspense
         fallback={
-          <p className="mt-6 text-sm text-zinc-500">Loading your applications…</p>
+          <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Loading your applications…</p>
         }
       >
         <ApplicationList searchParams={searchParams} />
@@ -99,15 +99,15 @@ async function ApplicationList({ searchParams }: PageProps) {
           <li key={application.id}>
             <Link
               href={`/applications/${application.id}`}
-              className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4 outline-none hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:hover:bg-zinc-900 dark:focus-visible:ring-zinc-100"
+              className="flex flex-col items-start gap-2 rounded-xl border border-zinc-200 p-4 outline-none hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:hover:bg-zinc-900 dark:focus-visible:ring-zinc-100 dark:focus-visible:ring-offset-zinc-950"
             >
-              <div className="min-w-0">
+              <div className="max-w-full min-w-0">
                 <p className="truncate font-medium">{application.company}</p>
                 <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">
                   {application.role}
                 </p>
                 {application.deadline_at ? (
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                     Deadline: {formatInTimeZone(application.deadline_at, timeZone)}
                   </p>
                 ) : null}

@@ -24,7 +24,7 @@ export default function UpcomingPage() {
       </p>
       <Suspense
         fallback={
-          <p className="mt-6 text-sm text-zinc-500">Loading your upcoming items…</p>
+          <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Loading your upcoming items…</p>
         }
       >
         <UpcomingList />
@@ -110,7 +110,7 @@ async function UpcomingList() {
                     className={`text-xs ${
                       overdue
                         ? "font-medium text-red-800 dark:text-red-200"
-                        : "text-zinc-500"
+                        : "text-zinc-500 dark:text-zinc-400"
                     }`}
                   >
                     {hint}

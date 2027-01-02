@@ -30,7 +30,7 @@ export default function EditApplicationPage({ params }: PageProps) {
       <h1 className="text-2xl font-semibold">Edit application</h1>
       <Suspense
         fallback={
-          <p className="mt-6 text-sm text-zinc-500">Loading the application…</p>
+          <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Loading the application…</p>
         }
       >
         <EditApplicationData params={params} />

@@ -19,7 +19,7 @@ export default function ForgotPasswordPage({ searchParams }: PageProps) {
       <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-zinc-400">
         Enter your email and we will send a link to reset your password.
       </p>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <ForgotPasswordContent searchParams={searchParams} />
       </Suspense>
       <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">

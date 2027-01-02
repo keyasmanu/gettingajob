@@ -2,7 +2,7 @@ export default function BoardLoading() {
   return (
     <section aria-busy="true" aria-live="polite">
       <h1 className="text-2xl font-semibold">Board</h1>
-      <p className="mt-2 text-sm text-zinc-500">Loading your board…</p>
+      <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Loading your board…</p>
       <div className="mt-6 flex gap-4 overflow-hidden">
         {[0, 1, 2].map((item) => (
           <div

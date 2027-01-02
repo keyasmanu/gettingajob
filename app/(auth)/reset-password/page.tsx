@@ -14,7 +14,7 @@ export default function ResetPasswordPage() {
       <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-zinc-400">
         Choose a new password for your account.
       </p>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <ResetPasswordGate />
       </Suspense>
     </>
